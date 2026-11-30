@@ -32,6 +32,17 @@ messageguard/
 └── requirements.txt
 ```
 
+## Model Benchmark
+
+Evaluated on an out-of-sample stratified test set (1,032 messages: 904 ham, 128 spam):
+
+| Model | Accuracy | Precision (Spam) | Recall (Spam) | F1-Score | False Positives |
+|---|---|---|---|---|---|
+| Multinomial Naive Bayes | 98.26% | 97.41% | 88.28% | 0.9262 | 3 |
+| **Logistic Regression (Selected)** | **98.45%** | **99.12%** | **88.28%** | **0.9339** | **1** |
+
+Key takeaway: Logistic Regression achieved 99.12% precision with only 1 false positive out of 904 legitimate messages, making it the safer choice for user inboxes.
+
 ## Quick Start
 
 1. Create and activate a virtual environment:
@@ -45,16 +56,18 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-3. Run tests and exploratory data analysis:
+3. Run tests, EDA, and model training:
 ```bash
 pytest tests/
 python -m src.eda
+python -m src.train
 ```
 
 ## Status
 
 - [x] Phase 1: Dataset setup, unit tests, and EDA
-- [ ] Phase 2: Text preprocessing & TF-IDF vectorization
-- [ ] Phase 3: Model training and evaluation (Naive Bayes vs Logistic Regression)
+- [x] Phase 2: Text preprocessing & TF-IDF vectorization
+- [x] Phase 3: Model training and evaluation (Naive Bayes vs Logistic Regression)
 - [ ] Phase 4: Inference and explainability
 - [ ] Phase 5: Streamlit application
+- [ ] Phase 6: Cloud deployment
