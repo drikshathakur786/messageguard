@@ -68,6 +68,6 @@ python -m src.train
 - [x] Phase 1: Dataset setup, unit tests, and EDA
 - [x] Phase 2: Text preprocessing & TF-IDF vectorization
 - [x] Phase 3: Model training and evaluation (Naive Bayes vs Logistic Regression)
-- [ ] Phase 4: Inference and explainability
+- [x] Phase 4: Inference engine and token-level explainability
 - [ ] Phase 5: Streamlit application
 - [ ] Phase 6: Cloud deployment
