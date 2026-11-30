@@ -41,4 +41,5 @@ data/raw/*
 !data/raw/.gitkeep
 models/*
 !models/.gitkeep
+!models/*.json
 *.log
