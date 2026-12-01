@@ -1,6 +1,3 @@
-import numpy as np
-
-
 def explain_prediction(pipeline, text: str, top_k: int = 5) -> dict:
     """
     Extracts token-level feature contributions for a given text.
