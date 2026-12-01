@@ -64,8 +64,8 @@ def train_and_evaluate():
     print("        MESSAGEGUARD: MODEL TRAINING & BENCHMARKING        ")
     print("=" * 60)
 
-    # 1. Load and deduplicate
-    df = load_dataset()
+    # 1. Load (downloading raw dataset on fresh environments) and deduplicate
+    df = load_dataset(auto_download=True)
     initial_count = len(df)
     df = df.drop_duplicates(subset=["text"]).reset_index(drop=True)
     print(f"Loaded {initial_count} records. Deduplicated to {len(df)} unique messages.")

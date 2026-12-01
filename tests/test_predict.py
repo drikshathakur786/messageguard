@@ -51,3 +51,8 @@ def test_explainer_produces_signals():
     assert "token" in top_signal
     assert "weight" in top_signal
     assert top_signal["weight"] > 0
+
+
+def test_get_pipeline_raises_on_custom_missing_path(tmp_path):
+    with pytest.raises(FileNotFoundError):
+        get_pipeline(tmp_path / "missing_model.joblib")

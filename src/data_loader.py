@@ -1,14 +1,39 @@
+import io
+import urllib.request
+import zipfile
 from pathlib import Path
 import pandas as pd
 
 DEFAULT_DATA_PATH = Path(__file__).resolve().parent.parent / "data" / "raw" / "SMSSpamCollection"
+UCI_DATASET_URL = "https://archive.ics.uci.edu/static/public/228/sms+spam+collection.zip"
 
 
-def load_dataset(filepath: str | Path = DEFAULT_DATA_PATH) -> pd.DataFrame:
+def download_dataset(dest_path: Path = DEFAULT_DATA_PATH, timeout: int = 20) -> Path:
+    """Downloads and extracts the SMS Spam Collection dataset from UCI."""
+    dest_path = Path(dest_path)
+    if dest_path.is_file():
+        return dest_path
+
+    dest_path.parent.mkdir(parents=True, exist_ok=True)
+    req = urllib.request.Request(UCI_DATASET_URL, headers={"User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        content = resp.read()
+
+    with zipfile.ZipFile(io.BytesIO(content)) as zf:
+        with zf.open("SMSSpamCollection") as src, open(dest_path, "wb") as dst:
+            dst.write(src.read())
+
+    return dest_path
+
+
+def load_dataset(filepath: str | Path = DEFAULT_DATA_PATH, auto_download: bool = False) -> pd.DataFrame:
     """Loads and standardizes the SMS Spam Collection dataset."""
     path = Path(filepath)
     if not path.is_file():
-        raise FileNotFoundError(f"Dataset file not found at: {path}")
+        if auto_download:
+            download_dataset(path)
+        else:
+            raise FileNotFoundError(f"Dataset file not found at: {path}")
 
     df = pd.read_csv(
         path,

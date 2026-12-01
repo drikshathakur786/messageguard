@@ -15,7 +15,7 @@ from app.components import (
     render_technical_details,
 )
 from app.feedback import load_feedback_summary, save_feedback
-from src.predict import predict_message
+from src.predict import MODEL_PATH, get_pipeline, predict_message
 
 REPORT_PATH = PROJECT_ROOT / "models" / "evaluation_report.json"
 LOGO_PATH = PROJECT_ROOT / "assets" / "logo.svg"
@@ -75,6 +75,10 @@ def main() -> None:
         st.session_state["feedback_submitted"] = False
 
     render_brand_header()
+
+    if not MODEL_PATH.is_file():
+        with st.spinner("Preparing spam detection model on first startup..."):
+            get_pipeline()
 
     st.caption("Try an example")
     sample_cols = st.columns(len(SAMPLE_MESSAGES))

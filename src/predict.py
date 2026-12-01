@@ -13,13 +13,20 @@ _CACHED_PIPELINE = None
 
 
 def get_pipeline(model_path: Path = MODEL_PATH):
-    """Loads and caches the trained model pipeline in memory."""
+    """Loads and caches the trained model pipeline, training on demand if missing."""
     global _CACHED_PIPELINE
-    if _CACHED_PIPELINE is None:
+    if model_path != MODEL_PATH:
         if not model_path.is_file():
             raise FileNotFoundError(
                 f"Model artifact not found at {model_path}. Run 'python -m src.train' first."
             )
+        return joblib.load(model_path)
+
+    if _CACHED_PIPELINE is None:
+        if not model_path.is_file():
+            from src.train import train_and_evaluate
+
+            train_and_evaluate()
         _CACHED_PIPELINE = joblib.load(model_path)
     return _CACHED_PIPELINE
 
