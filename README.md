@@ -70,6 +70,15 @@ python -m src.train
 streamlit run app/app.py
 ```
 
+## Deployment (Streamlit Community Cloud)
+
+The app is ready for zero-config deployment on [Streamlit Community Cloud](https://share.streamlit.io/):
+- Repository: `drikshathakur786/messageguard`
+- Branch: `main`
+- Main file path: `app/app.py`
+
+On first startup in a fresh container, if `models/best_model_pipeline.joblib` is not present on disk, the app automatically downloads the UCI SMS Spam Collection dataset and trains the TF-IDF + Logistic Regression pipeline locally so there are no cross-version pickle mismatches.
+
 ## Status
 
 - [x] Phase 1: Dataset setup, unit tests, and EDA
@@ -77,4 +86,4 @@ streamlit run app/app.py
 - [x] Phase 3: Model training and evaluation (Naive Bayes vs Logistic Regression)
 - [x] Phase 4: Inference engine and token-level explainability
 - [x] Phase 5: Streamlit application
-- [ ] Phase 6: Cloud deployment
+- [x] Phase 6: CI workflow and cloud deployment readiness
