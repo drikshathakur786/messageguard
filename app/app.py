@@ -8,15 +8,21 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from app.components import inject_custom_styles, render_explanation_section, render_prediction_card
+from app.components import (
+    inject_ios_styles,
+    render_brand_header,
+    render_result_card,
+    render_technical_details,
+)
 from app.feedback import load_feedback_summary, save_feedback
 from src.predict import predict_message
 
 REPORT_PATH = PROJECT_ROOT / "models" / "evaluation_report.json"
+LOGO_PATH = PROJECT_ROOT / "assets" / "logo.svg"
 
 SAMPLE_MESSAGES = {
     "Prize Scam": "Congratulations! You have won a free iPhone. Click http://claim-prize-now.com or call 0800123456 to claim your £1000 reward.",
-    "Bank Link": "Your account alert: unusual login attempt detected. Verify your details immediately at http://verify-account-login.com",
+    "Account Alert": "Your account alert: unusual login attempt detected. Verify your details immediately at http://verify-account-login.com",
     "Normal SMS": "Hey, are we still meeting near the library at 4pm? Let me know if you're running late.",
 }
 
@@ -40,24 +46,26 @@ def _append_history(result: dict) -> None:
     if result.get("notice"):
         return
     history = st.session_state.setdefault("history", [])
-    preview = result["text"][:75] + ("..." if len(result["text"]) > 75 else "")
+    preview = result["text"][:64] + ("..." if len(result["text"]) > 64 else "")
+    verdict = "Likely Spam" if result["is_spam"] else "Safe"
     entry = {
         "Message": preview,
-        "Prediction": result["label"],
-        "Spam Prob": f"{result['spam_probability'] * 100:.1f}%",
+        "Result": verdict,
+        "Spam Score": f"{result['spam_probability'] * 100:.0f}%",
     }
     if not history or history[0]["Message"] != entry["Message"]:
         history.insert(0, entry)
-        st.session_state["history"] = history[:8]
+        st.session_state["history"] = history[:6]
 
 
 def main() -> None:
     st.set_page_config(
-        page_title="MessageGuard | SMS Spam Detector",
-        page_icon="🛡️",
+        page_title="MessageGuard",
+        page_icon=str(LOGO_PATH) if LOGO_PATH.is_file() else None,
         layout="centered",
+        initial_sidebar_state="collapsed",
     )
-    inject_custom_styles()
+    inject_ios_styles()
 
     if "message_input" not in st.session_state:
         st.session_state["message_input"] = ""
@@ -66,56 +74,9 @@ def main() -> None:
     if "feedback_submitted" not in st.session_state:
         st.session_state["feedback_submitted"] = False
 
-    # Sidebar with real model benchmark stats
-    with st.sidebar:
-        st.header("Model Details")
-        meta = load_model_metadata()
-        if meta:
-            best_name = meta.get("best_model", "Logistic Regression")
-            best_stats = next(
-                (m for m in meta.get("comparison", []) if m["model_name"] == best_name),
-                None,
-            )
-            st.markdown(f"**Active Model:** {best_name}")
-            st.markdown(f"**Vocabulary Size:** {meta.get('vocab_size', 0):,} n-grams")
-            if best_stats:
-                c1, c2 = st.columns(2)
-                c1.metric("Precision", f"{best_stats['precision'] * 100:.1f}%")
-                c2.metric("Recall", f"{best_stats['recall'] * 100:.1f}%")
-                st.caption(
-                    f"Evaluated on 1,032 unseen test messages "
-                    f"(FP: {best_stats['false_positives']}, FN: {best_stats['false_negatives']})."
-                )
-        else:
-            st.caption("Evaluation report not found. Run `python -m src.train`.")
+    render_brand_header()
 
-        st.divider()
-        fb_summary = load_feedback_summary()
-        st.markdown("**Community Feedback**")
-        st.caption(
-            f"Logged responses: {fb_summary['total']} "
-            f"(Mistakes flagged: {fb_summary['incorrect']})"
-        )
-        st.caption(
-            "Note: Trained on English SMS data. Phishing messages that mimic conversational tone may score lower."
-        )
-
-    # Header
-    st.markdown(
-        """
-        <div class="mg-header">
-            <h1 class="mg-title">MessageGuard</h1>
-            <p class="mg-subtitle">
-                Analyse suspicious SMS or text messages using a TF-IDF and Logistic Regression classifier,
-                with transparent token-level signals.
-            </p>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-
-    # Sample chips
-    st.caption("Try an example message:")
+    st.caption("Try an example")
     sample_cols = st.columns(len(SAMPLE_MESSAGES))
     for col, (label, sample_text) in zip(sample_cols, SAMPLE_MESSAGES.items()):
         with col:
@@ -126,12 +87,11 @@ def main() -> None:
                 args=(sample_text,),
             )
 
-    # Main input area
     user_text = st.text_area(
         "Message text",
         key="message_input",
-        height=140,
-        placeholder="Paste an SMS, promotional text, or suspicious message here...",
+        height=130,
+        placeholder="Paste an SMS or suspicious text message here...",
         label_visibility="collapsed",
     )
 
@@ -139,7 +99,7 @@ def main() -> None:
 
     if analyse_clicked:
         if not user_text.strip():
-            st.warning("Please enter a message to analyse.")
+            st.warning("Paste a message above to analyse it.")
             st.session_state["latest_result"] = None
         else:
             result = predict_message(user_text)
@@ -147,21 +107,16 @@ def main() -> None:
             st.session_state["feedback_submitted"] = False
             _append_history(result)
 
-    # Prediction & Explainability Output
     result = st.session_state.get("latest_result")
     if result and not result.get("notice"):
-        render_prediction_card(result)
-        render_explanation_section(result["explanation"])
+        render_result_card(result)
 
-        st.divider()
-        st.subheader("Feedback")
         if st.session_state.get("feedback_submitted"):
-            st.success("Thanks for your feedback. It has been recorded for future model review.")
+            st.success("Thanks — your feedback has been saved.")
         else:
-            st.caption("Help improve future iterations by reporting whether this prediction was accurate.")
-            fb_col1, fb_col2 = st.columns([1, 2])
-            with fb_col1:
-                if st.button("Prediction is accurate", use_container_width=True):
+            fb_left, fb_right = st.columns([1, 1.3])
+            with fb_left:
+                if st.button("Prediction looks right", use_container_width=True):
                     save_feedback(
                         message=result["text"],
                         predicted_label=result["label"],
@@ -170,21 +125,21 @@ def main() -> None:
                     )
                     st.session_state["feedback_submitted"] = True
                     st.rerun()
-
-            with fb_col2:
-                with st.expander("Report incorrect prediction"):
+            with fb_right:
+                with st.expander("Report wrong result"):
                     default_idx = 0 if result["label"] == "Spam" else 1
                     actual_label = st.radio(
-                        "What should the correct label be?",
+                        "Correct category",
                         options=["Ham", "Spam"],
+                        format_func=lambda x: "Safe (Legitimate)" if x == "Ham" else "Spam",
                         index=default_idx,
                         horizontal=True,
                     )
                     comment = st.text_input(
-                        "Optional note",
-                        placeholder="e.g., This is a legitimate bank OTP",
+                        "Note (optional)",
+                        placeholder="e.g. Real delivery update from courier",
                     )
-                    if st.button("Submit correction", type="secondary"):
+                    if st.button("Submit feedback", type="secondary", use_container_width=True):
                         save_feedback(
                             message=result["text"],
                             predicted_label=result["label"],
@@ -196,12 +151,12 @@ def main() -> None:
                         st.session_state["feedback_submitted"] = True
                         st.rerun()
 
-    # Recent session history
+        render_technical_details(result, load_model_metadata(), load_feedback_summary())
+
     history = st.session_state.get("history", [])
     if history:
-        st.divider()
-        st.subheader("Recent Analyses (This Session)")
-        st.dataframe(history, use_container_width=True, hide_index=True)
+        with st.expander(f"Recent checks ({len(history)})"):
+            st.dataframe(history, use_container_width=True, hide_index=True)
 
 
 if __name__ == "__main__":
