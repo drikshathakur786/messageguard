@@ -2,8 +2,6 @@
 
 An SMS spam detection pipeline and web application built with TF-IDF and Logistic Regression.
 
-**Live App:** [messageguard.streamlit.app](https://messageguard.streamlit.app/)
-
 ![MessageGuard Demo](assets/demo.gif)
 
 ## Overview
