@@ -47,8 +47,14 @@ TOKEN_PLAIN_DESCRIPTIONS = {
 }
 
 
+def _render_html(markup: str) -> None:
+    """Strip indentation and blank lines so CommonMark never parses HTML as a code block."""
+    cleaned = "\n".join(line.strip() for line in markup.splitlines() if line.strip())
+    st.markdown(cleaned, unsafe_allow_html=True)
+
+
 def inject_ios_styles() -> None:
-    st.markdown(
+    _render_html(
         """
         <style>
         #MainMenu {visibility: hidden;}
@@ -277,13 +283,12 @@ def inject_ios_styles() -> None:
             color: #1C1C1E;
         }
         </style>
-        """,
-        unsafe_allow_html=True,
+        """
     )
 
 
 def render_brand_header() -> None:
-    st.markdown(
+    _render_html(
         f"""
         <div class="ios-brand-bar">
             {LOGO_SVG}
@@ -292,8 +297,7 @@ def render_brand_header() -> None:
                 <p>Check whether a text looks like spam before you click or reply.</p>
             </div>
         </div>
-        """,
-        unsafe_allow_html=True,
+        """
     )
 
 
@@ -405,7 +409,7 @@ def render_result_card(result: dict) -> None:
         for desc, color in reasons
     )
 
-    st.markdown(
+    _render_html(
         f"""
         <div class="ios-card">
             <div class="ios-verdict-row">
@@ -439,8 +443,7 @@ def render_result_card(result: dict) -> None:
                 </div>
             </div>
         </div>
-        """,
-        unsafe_allow_html=True,
+        """
     )
 
 
@@ -457,10 +460,9 @@ def render_technical_details(result: dict, model_meta: dict | None, feedback_sum
                 st.caption("None")
             for item in spam_signals:
                 tok = html.escape(item["token"])
-                st.markdown(
+                _render_html(
                     f'<div class="ios-tech-row"><span class="ios-mono">{tok}</span>'
-                    f'<span style="color:#B91C1C;font-weight:600;">+{item["weight"]:.3f}</span></div>',
-                    unsafe_allow_html=True,
+                    f'<span style="color:#B91C1C;font-weight:600;">+{item["weight"]:.3f}</span></div>'
                 )
 
         with c2:
@@ -469,10 +471,9 @@ def render_technical_details(result: dict, model_meta: dict | None, feedback_sum
                 st.caption("None")
             for item in ham_signals:
                 tok = html.escape(item["token"])
-                st.markdown(
+                _render_html(
                     f'<div class="ios-tech-row"><span class="ios-mono">{tok}</span>'
-                    f'<span style="color:#15803D;font-weight:600;">{item["weight"]:.3f}</span></div>',
-                    unsafe_allow_html=True,
+                    f'<span style="color:#15803D;font-weight:600;">{item["weight"]:.3f}</span></div>'
                 )
 
         if model_meta:

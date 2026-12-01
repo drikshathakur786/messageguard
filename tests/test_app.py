@@ -12,6 +12,9 @@ def test_app_loads_without_errors():
     assert not at.exception
     assert len(at.text_area) == 1
     assert any(btn.label == "Analyse Message" for btn in at.button)
+    for md in at.markdown:
+        for line in md.value.splitlines():
+            assert not line.startswith("    "), f"Indented HTML line would render as code block: {line}"
 
 
 def test_app_analyse_spam_message():
