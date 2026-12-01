@@ -39,6 +39,7 @@ env/
 # Application data & local models (keep models dir tracked via .gitkeep)
 data/raw/*
 !data/raw/.gitkeep
+data/feedback.csv
 models/*
 !models/.gitkeep
 !models/*.json
