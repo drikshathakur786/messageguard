@@ -4,6 +4,8 @@ A machine learning project to detect SMS spam messages using TF-IDF and classica
 
 Built to demonstrate end-to-end ML workflow: data exploration, text preprocessing, feature extraction, model comparison, and deployment with Streamlit.
 
+![MessageGuard Demo](assets/demo.gif)
+
 ## Overview
 
 The model is trained on the SMS Spam Collection dataset (5,574 messages: 4,827 ham, 747 spam).
